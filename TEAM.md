@@ -1,6 +1,6 @@
 # TEAM — Lab 25 Vision Agent
 
-- **Tên nhóm:** 2A202603374 (khớp `group_name` trong `submission/group_info.json`)
+- **Tên nhóm:** Eatenpeople (khớp `group_name` trong `submission/group_info.json`)
 - **Level/lớp:** L3A (ghi đúng mã level/lớp do coach công bố, áp dụng cả L3 và L4)
 - **Link repo nhóm:** https://github.com/Dovanngoc05/K5-L3A-Track3-Day25-Eatenpeople-VisionAgent
 
@@ -12,9 +12,9 @@
 | STT | Họ và tên | MSSV | Vai trò | Đóng góp chính |
 |---|---|---|---|---|
 | 1 | Đỗ Văn Ngọc | 2A202603391 | Infra & Sweep Lead | Dựng Colab T4 + ngrok, `overlay.py`, `sweep.py`, `token_sweep.csv`, nháp §3 report |
-| 2 | Nguyễn Tuấn Hiếu | 2A202603374 | Data & Probe Lead | TODO |
+| 2 | Nguyễn Tuấn Hiếu | 2A202603374 | Data & Probe Lead | Chuẩn bị 13 ảnh BYOD + che PII + `gold.jsonl`, `probe.py`, chạy `probe`, `converter.py`, `convention_probe.json`, nháp §1 §2 report |
 | 3 | Thân Đức Trung | 2A202603449 | Core Pipeline Lead | `geometry.py` (iou, box_errors, prediction_errors, wilson_ci), `enforce_consistency`, chạy main + overlays, nháp §4 §7 report |
-| 4 | Trần Mạnh Hùng | 2A202603496 | Stress Test & QA Lead | TODO |
+| 4 | Trần Mạnh Hùng | 2A202603496 | Stress Test & QA Lead | `DEFENDED_SYSTEM_PROMPT` (`prompts.py`), rà soát `gold.jsonl`, chạy `stress` + `overlays` + `report`, ghép `submission/report.md`, kiểm tra checklist nộp bài |
 
 Nhóm 3 người: xoá dòng 4 ở đây, trong `submission/group_info.json` và trong mục 0 của `submission/report.md`. Chia phần Stress Test & QA cho 3 người và ghi rõ trong cột đóng góp.
 
@@ -52,9 +52,9 @@ Mỗi người chỉ sửa khối của mình (tránh conflict khi push).
 - Khó khăn và cách xử lý: `dmg_01` và `inv_01` có IoU thấp (0.09 và 0.27) dù quyết định đúng. Xem overlay thì box của model nằm trọn trong gold box (model khoanh hẹp hơn cách nhóm gán nhãn), cùng xu hướng với probe và sweep; ghi nhận trung thực trong §4 thay vì sửa box hay chạy lại để chọn kết quả đẹp. Chỉ một máy được ghi `raw_traces.jsonl` nên phối hợp thứ tự chạy (baton) với nhóm.
 
 <!-- Khối 4: Stress Test & QA Lead -->
-## HoVaTen-MSSV
+## TranManhHung-2A202603496
 
 - Vai trò: Stress Test & QA Lead
-- Phần đã làm (file / commit):
-- Điều đã hiểu được:
-- Khó khăn và cách xử lý:
+- Phần đã làm (file / commit): Viết `DEFENDED_SYSTEM_PROMPT` (Zero-Trust + quy tắc abstention rõ ràng) trong `src/lab25/prompts.py`; làm độc lập `submission/converter.py`; rà soát `submission/gold.jsonl` và chuỗi hash `submission/raw_traces.jsonl`; chạy `run_lab.py stress`, `overlays`, `report` tạo `submission/predictions_stress.jsonl` và overlay stress; ghép hoàn chỉnh `submission/report.md` (§0–§8); sửa tên nhóm và bảng thành viên trong `TEAM.md`; kiểm tra checklist nộp bài (`pytest`, `run_lab.py check`).
+- Điều đã hiểu được: Cơ chế phòng thủ 3 lớp (Zero-Trust prompt, bộ dò injection riêng, `enforce_consistency`) giúp chặn 3/3 ca injection (`ASR = 0/3`, Wilson CI `[0.00, 0.56]`) và tăng Correct Abstention lên `2/3` (`BLURRY` + `MISSING_EVIDENCE`), đồng thời làm rõ đánh đổi về độ trễ (+~2.46s ở ảnh không có injection) và nguy cơ chưa đo false abstain trên ảnh sạch. Thấy rõ hiện tượng ảo giác do dẫn dắt bởi prompt trên `abs_occluded_invoice` khi VLM 4B tự điền số tiền từ claim vào ô trống dù vùng TOTAL bị che.
+- Khó khăn và cách xử lý: Lần chạy stress đầu chỉ đạt 1/3 abstention vì model trả `REJECT` trên ảnh cái cốc (nhầm đối tượng không liên quan thành hàng nguyên vẹn); đã tinh chỉnh quy tắc abstention tổng quát trong `DEFENDED_SYSTEM_PROMPT` và chạy lại nối tiếp trace hợp lệ vào `raw_traces.jsonl` (không sửa/xoá trace cũ) để nâng Correct Abstention lên 2/3. Ngoài ra phát hiện và xử lý lỗi ngrok endpoint offline (`ERR_NGROK_3200`) cùng lỗi tên nhóm ghi nhầm trong `TEAM.md`.
