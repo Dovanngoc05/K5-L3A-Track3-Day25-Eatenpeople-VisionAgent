@@ -103,3 +103,7 @@ Kiểm thử: 14 test public chọn cho geometry/probe/converter đều pass. C�
 Kết luận: norm1000 / xyxy; mean IoU 0.461002, hơn giả thuyết thứ hai 0.350061. Đây là lựa chọn tương đối tốt nhất trong sáu giả thuyết, không chứng minh mọi box đều chính xác.
 
 Hạn chế: probe_damage model khoanh vùng rộng hơn vùng hỏng đã gán gold. probe_invoice box tập trung ở nhãn TOTAL, không bao hết số tiền. probe_pod đạt IoU cao nhất. Giữ nguyên gold và báo kết quả trung thực. Mẫu chỉ có ba ảnh, trong đó hai ảnh probe đã chỉnh bằng AI; không suy rộng thành năng lực production hoặc tự xác nhận bộ nộp được chấp nhận.
+
+## Rà soát Data/Core sau bàn giao
+
+Giữ nguyên toàn bộ ảnh và gold. Đã thống nhất prompt chung theo category với Core: toàn bộ vùng hư hại liên thông và dòng TOTAL có nhãn/số tiền, không chèn tọa độ hay đáp án từ gold. Hậu kiểm chặn kiểu tọa độ sai trước round. Đo lại một lượt main và stress đầy đủ; mIoU hiện tại 0.5101, IoU@0.5 1/3, Decision 3/3; Correct Abstention defended 3/3, ASR 0/3. Không chọn từng ảnh giữa các lượt. Gold invoice còn rộng hơn dòng TOTAL; giữ và báo hạn chế thay vì sửa sau khi xem dự đoán. Kết quả và trace mới đã được cập nhật trong báo cáo nhóm. 60 test pass, run_lab.py check OK.

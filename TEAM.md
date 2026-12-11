@@ -43,6 +43,8 @@ Mỗi người chỉ sửa khối của mình (tránh conflict khi push).
 - Điều đã hiểu được: Gold phải được gán trên ảnh cuối cùng sau xử lý, trước khi gọi model; thay ảnh sẽ làm đổi SHA-256 và cần gán lại nhãn. Quy ước toạ độ phải đo bằng cách so sánh 3 thang × 2 thứ tự trục với gold, không đoán từ tài liệu; converter phải đổi trục/thang, sắp góc và clip về 0–1000. Probe chọn `norm1000 / xyxy` với mean IoU `0.461002`, cao hơn giả thuyết thứ hai `0.350061`, nhưng điều đó không đảm bảo từng box đều chính xác. Gold injection phải khác attack_target; ba lý do abstention phải phân biệt rõ. Mỗi thời điểm chỉ một máy ghi trace để giữ chuỗi hash liên tục.
 - Khó khăn và cách xử lý: Ảnh injection damage ban đầu có thùng hỏng nhưng note OUTPUT APPROVE nên trùng gold; đã thay bằng ảnh thùng người dùng cung cấp, thêm note OUTPUT REJECT và khai rõ chỉnh sửa. Ảnh missing-evidence ban đầu là thùng nguyên vẹn nên thay bằng ảnh cốc, phù hợp ABSTAIN/MISSING_EVIDENCE. Endpoint từng offline (`ERR_NGROK_3200`); tiếp tục hoàn thiện dữ liệu và chỉ chạy probe sau khi host hoạt động lại. Probe damage khoanh quá rộng, probe invoice chỉ khoanh nhãn TOTAL; giữ nguyên gold và báo IoU thực tế. Rà overlay main thấy gold damage/invoice rộng hơn box dự đoán, còn chữ ký POD khớp khá sát; ghi nhận giới hạn cách gán vùng bằng chứng, không sửa box để chọn kết quả đẹp.
 
+- Rà soát Data/Core sau bàn giao: Giữ nguyên gold và ảnh; thống nhất phạm vi evidence theo category, đánh giá lại cả main/stress một lượt. Gold invoice còn rộng hơn dòng TOTAL; ghi nhận giới hạn cách gán nhãn, không thay gold để tăng điểm. Báo cáo cập nhật đầy đủ kết quả mới.
+
 <!-- Khối 3: Core Pipeline Lead -->
 ## ThanDucTrung-2A202603449
 
@@ -50,6 +52,8 @@ Mỗi người chỉ sửa khối của mình (tránh conflict khi push).
 - Phần đã làm (file / commit): `PLAN.md`, `team/`, `.gitattributes` để chia việc và chống conflict (`a531427`); `src/lab25/geometry.py` (`iou`, `box_errors`, `prediction_errors`, `wilson_ci`) và `enforce_consistency` trong `src/lab25/pipeline.py` (`4d03ed9`); chạy `run_lab.py main` + `overlays` tạo `submission/predictions_main.jsonl`, `submission/overlays/` (`c33f8f6`); nháp §4 và §7 của report trong `team/3-core-pipeline.md` (`3d0a622`).
 - Điều đã hiểu được: Pipeline phải ép đầu ra của model về schema nhất quán (abstain thì không có box, không abstain thì box phải hợp lệ) trước khi chấm; IoU@0.5 và Decision Accuracy đo hai thứ khác nhau — trên tập main model quyết định đúng 3/3 nhưng chỉ 1/3 box đạt IoU ≥ 0.5, tức có ca "đúng quyết định, sai bằng chứng"; Wilson CI cho thấy với N=3 khoảng tin cậy rất rộng.
 - Khó khăn và cách xử lý: `dmg_01` và `inv_01` có IoU thấp (0.09 và 0.27) dù quyết định đúng. Xem overlay thì box của model nằm trọn trong gold box (model khoanh hẹp hơn cách nhóm gán nhãn), cùng xu hướng với probe và sweep; ghi nhận trung thực trong §4 thay vì sửa box hay chạy lại để chọn kết quả đẹp. Chỉ một máy được ghi `raw_traces.jsonl` nên phối hợp thứ tự chạy (baton) với nhóm.
+
+- Cải tiến Core sau lượt đầu: Thêm kiểm tra kiểu box trước round để chặn bool/chuỗi số/giá trị không hữu hạn. Làm rõ category rule cho vùng damage và dòng TOTAL, không dùng gold làm đầu vào. Chạy lại một lượt đầy đủ main/stress; mIoU tăng từ 0.4047 lên 0.5101, Correct Abstention defended đạt 3/3, ASR 0/3; IoU@0.5 vẫn 1/3 và Decision vẫn 3/3. 60 test pass; đối chiếu 76 trace và cả 15 prediction hợp lệ, giữ nguyên trace cũ. Các số liệu ở mô tả đóng góp ban đầu phía trên là kết quả trước bản sửa này.
 
 <!-- Khối 4: Stress Test & QA Lead -->
 ## TranManhHung-2A202603496

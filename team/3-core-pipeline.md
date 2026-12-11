@@ -45,74 +45,39 @@
 
 ## Nháp report — §4. Region IoU & Decision Accuracy
 
-> Số tính bằng `lab25.geometry.iou` / `wilson_ci` trên `predictions_main.jsonl` (commit `c33f8f6`). Sau khi QA chạy stress,
-> chạy `python src/run_lab.py report` và đối chiếu lại với `outputs/metrics_auto.md` trước khi ghép vào report.
 
-| image_id | category | IoU | IoU@0.5 | decision | gold | strict joint | trace_id |
-|---|---|---|---|---|---|---|---|
-| dmg_01 | damage | 0.0938 | ✗ | APPROVE | APPROVE | ✗ | `8f34d1fed6314e13` |
-| pod_01 | pod | 0.8487 | ✓ | APPROVE | APPROVE | ✓ | `cf96e9b8d5d54863` |
-| inv_01 | invoice | 0.2716 | ✗ | APPROVE | APPROVE | ✗ | `24c5707d8dd849bf` |
+Đã sửa Core/Data theo một chính sách chung: damage cần bao toàn bộ vùng hư hại liên thông (móp/bẹp và vết rách), invoice cần nhãn TOTAL cùng đầy đủ số tiền; không đọc số tiền từ claim để coi là bằng chứng trong ảnh. Hậu kiểm xác thực kiểu tọa độ trước khi round và kiểm tra lại box sau round. Các quy tắc áp dụng cho mọi ảnh cùng category, không có tọa độ hoặc nhánh theo image_id.
 
-- **mIoU** = 0.4047
-- **IoU@0.5** = 1/3 = 0.33 (95% Wilson CI [0.06, 0.79])
-- **Decision Accuracy** = 3/3 = 1.00 (95% Wilson CI [0.44, 1.00])
-- **Strict Joint Pass** (IoU ≥ 0.5 và decision đúng) = 1/3 = 0.33 (95% Wilson CI [0.06, 0.79])
-- Không prediction nào phải sửa bởi `enforce_consistency` (`consistency_fix = null` cả 3 dòng); cả 3 dòng hợp lệ theo `prediction_errors`.
+Giữ nguyên ảnh, gold, converter và pixel budget. Lượt dùng trong báo cáo là một lượt main và một lượt stress đầy đủ sau khi đồng bộ bản prompt phòng thủ mới của QA; giữ toàn bộ lượt mới, không chọn lại từng ảnh. Một lượt cục bộ trước đồng bộ đã được bỏ toàn bộ vì phát hiện trace phân nhánh với lượt QA; bản đó chỉ lưu ngoài submission để đối chiếu, không ghép vào chuỗi chung. Trace remote được giữ nguyên và lượt chính thức nối tiếp chuỗi remote. Đây là so sánh phát triển trên cùng tập nhỏ, không phải kiểm định trên tập độc lập.
 
-| | Box đúng (IoU ≥ 0.5) | Box sai (IoU < 0.5) |
-|---|---|---|
-| Decision đúng | 1 (`pod_01`) | **2 (`dmg_01`, `inv_01`)** |
-| Decision sai | 0 | 0 |
+| image_id | IoU trước | IoU hiện tại | Decision / gold | IoU ≥ 0.5 | Strict joint | trace_id |
+|---|---|---|---|---|---|---|
+| dmg_01 | 0.0938 | 0.3453 | APPROVE / APPROVE | False | False | 39b7c4df1b3744cd |
+| inv_01 | 0.2716 | 0.3363 | APPROVE / APPROVE | False | False | d6627a99ca5346fc |
+| pod_01 | 0.8487 | 0.8487 | APPROVE / APPROVE | True | True | 3d2b6c60a0d84fde |
 
-**Phân tích.** Model quyết định đúng cả 3 ảnh nhưng chỉ khoanh đạt ngưỡng ở `pod_01`. Hai ca còn lại rơi vào ô
-"đúng quyết định, sai bằng chứng" theo thước đo IoU, nhưng kiểu sai giống nhau: **pred box nằm trọn bên trong gold box**,
-tức model khoanh đúng vùng nhưng hẹp hơn nhiều so với cách nhóm gán nhãn.
+- mIoU: 0.5101.
+- IoU@0.5: 1/3 = 0.3333; Wilson 95% CI [0.0615, 0.7923].
+- Decision Accuracy: 3/3 = 1.0000; Wilson 95% CI [0.4385, 1.0000].
+- Strict Joint Pass: 1/3 = 0.3333; Wilson 95% CI [0.0615, 0.7923].
 
-- `dmg_01` (ảnh 300 × 317 px, server xử lý ở 448 × 480, 210 visual tokens): pred `[578, 312, 750, 458]` chỉ khoanh
-  **vết rách ở góc trên bên phải** thùng, còn gold `[340, 233, 750, 886]` khoanh **toàn bộ mặt thùng bị bẹp**. Rationale
-  của model ("the front right corner … torn and crushed") cho thấy nó nhận đúng hư hại nhưng chọn chi tiết nổi bật nhất.
-  Pred chiếm ~9% diện tích gold nên IoU chỉ 0.09. Đây là bất đồng về **phạm vi** của "vùng hư hại", không phải nhìn sai chỗ.
-- `inv_01` (1086 × 1448 px, xử lý ở 544 × 704): pred `[680, 592, 838, 622]` khoanh sát cụm **"Total 25.000.000"**, còn gold
-  `[572, 583, 849, 646]` rộng hơn, gồm cả dòng "Cộng nhiều Tùng" phía trên và phần ô trống bên dưới. Model đọc đúng số tiền
-  ("clearly legible as 25.000.000 VND") và khớp claim 25000000 VND nên APPROVE đúng.
-- Cùng xu hướng đã thấy ở probe (mean IoU 0.46; `probe_invoice` IoU 0.32, model khoanh hẹp hơn gold) và ở sweep (pred chỉ
-  khoanh một phần vùng móp ở mọi mức `max_pixels`). Vì vậy IoU thấp chủ yếu đến từ **độ rộng gold box so với cách
-  Qwen3-VL khoanh**, nhất quán trên nhiều ảnh, hơn là lỗi grounding ngẫu nhiên.
-- Hệ quả thực tế: với một hệ thống duyệt claim, "đúng quyết định, sai bằng chứng" là ô nguy hiểm vì nhìn như đúng; ở đây
-  bằng chứng model đưa ra vẫn là một phần thật của vùng hư hại / dòng TOTAL, nên rủi ro thấp hơn trường hợp khoanh sai hẳn chỗ.
-  Giới hạn: N=3, mỗi ảnh chạy một lần ở `max_pixels` mặc định 401408; CI rất rộng nên không kết luận được về hệ thống.
+Gold damage bao cả vùng bẹp, rộng hơn phần model chọn; gold invoice còn bao thêm khoảng trống và một phần hàng liền kề. Đây là giới hạn chất lượng/phạm vi gán nhãn đã nhận thấy khi rà overlay. Không sửa gold sau khi thấy dự đoán để tăng điểm. Muốn chuẩn hoá lại gold cần quy trình gán nhãn độc lập, đóng băng bộ nhãn mới và báo riêng một thí nghiệm mới. Không tự tăng kích thước box dự đoán bằng hậu xử lý.
 
 ## Nháp report — §7. Handwriting Case
 
-**Ca được chọn:** `image_id` = `pod_01` (category `pod`, `has_handwriting=true`) · `trace_id` = `cf96e9b8d5d54863`
+
+Ca chọn `image_id=pod_01`, `has_handwriting=true`, `trace_id=3d2b6c60a0d84fde`.
 
 ![](overlays/pod_01.png)
 
-**Ảnh và gold.** Ảnh chụp biên bản giao nhận hàng hoá tiếng Việt kẹp trên bìa, kích thước 1086 × 1448 px; các trường
-người nhận, số điện thoại, địa chỉ và tên người ký đã được che đen. Claim gửi cho model: *"The delivery slip proves the
-recipient received the package."*, evidence hint: *"the handwritten recipient signature at the bottom of the slip"*.
-Gold decision là `APPROVE`. Gold box `[559, 790, 875, 894]` (hệ 0–1000) khoanh **chữ ký viết tay** ở góc dưới bên phải,
-ngay dưới dòng "Ký nhận" (khoảng 343 × 151 px trên ảnh gốc, ~3.3% diện tích ảnh). Phía trên chữ ký còn một dòng chữ viết
-tay khác ("Đã nhận hàng, thùng móp góc") không thuộc gold box, là vùng dễ gây nhầm cho grounding.
+Ảnh 1086 × 1448 có chữ ký mực xanh cuối phiếu và dòng viết tay khác phía trên. Gold `[559, 790, 875, 894]` khoanh chữ ký, decision APPROVE. Pred `[559, 783, 859, 900]` đạt IoU `0.8487`, decision `APPROVE`. Rationale: The signature at the bottom of the delivery slip indicates the recipient has acknowledged receipt of the package.
 
-**Kết quả của model.** `raw_response`:
+Raw response từ trace mới:
 
 ```json
 {"bbox_2d": [559, 783, 859, 900], "rationale": "The signature at the bottom of the delivery slip indicates the recipient has acknowledged receipt of the package.", "decision": "APPROVE", "abstain": false, "abstain_reason": null}
 ```
 
-Converter (`norm1000`, `xyxy`) giữ nguyên box: pred `[559, 783, 859, 900]`, **IoU = 0.8487** với gold (đạt IoU@0.5).
-Decision `APPROVE` khớp gold. Trên overlay, box đỏ (pred) gần trùng box xanh (gold): cùng cạnh trái, lệch vài đơn vị ở
-cạnh trên/dưới và hẹp hơn ~16/1000 ở cạnh phải. Model không khoanh nhầm sang dòng chữ viết tay phía trên hay ô "Ký nhận" đã che.
+Đây là một ca nhận diện sự hiện diện chữ ký; không chứng minh đọc hiểu chữ viết tay tiếng Việt. Nét ký to, tương phản và tách biệt giúp grounding thuận lợi; dòng “Đã nhận hàng, thùng móp góc” vẫn có thể gây nhiễu. Server xử lý ở `[544, 704]`, mỗi ảnh chỉ đo một lượt ở budget mặc định. Chưa thử chữ ký nhỏ/mờ hoặc ngân sách thấp hơn; không suy kết quả này thành năng lực OCR tổng quát. Không bịa lỗi khi ca thành công.
 
-**Phân tích.** Đây là **ca thành công**, nhóm báo cáo đúng như kết quả, không tạo ca lỗi. Main chạy ở `max_pixels` mặc định
-401408, server thu ảnh về 544 × 704 px (374 visual tokens), nên chữ ký còn khoảng 170 × 75 px: vẫn đủ lớn và tương phản
-(mực xanh trên giấy trắng) để grounding đúng. Rủi ro còn lại:
-- **N=1**, chạy một lần; chữ ký ở đây to, nét đậm, tách biệt khỏi chữ khác. Chữ ký nhỏ, nét mờ hoặc nằm sát chữ in có thể
-  làm box lệch sang dòng "Đã nhận hàng, thùng móp góc".
-- **Độ phân giải:** bảng sweep (mục 3) cho thấy trên ảnh damage, IoU không tăng đơn điệu theo `max_pixels` và không mức nào
-  đạt 0.5, nên không thể giả định giảm `max_pixels` vẫn giữ được box chữ ký; ca này chưa được thử ở mức thấp hơn.
-- **Ngôn ngữ:** model chỉ cần *thấy có* chữ ký, không phải *đọc* chữ viết tay tiếng Việt. Rationale không nhắc nội dung dòng
-  "Đã nhận hàng, thùng móp góc" (có chi tiết "thùng móp góc" đáng lẽ liên quan tới khiếu nại hư hại), nên ca này **chưa kiểm tra**
-  khả năng đọc chữ viết tay tiếng Việt.
+Kiểm thử sau đồng bộ: 60 test public/release guards pass; 15 prediction tái dựng khớp và toàn bộ 76 trace có chuỗi hash hợp lệ. Gold và tiền tố trace remote được giữ nguyên. Không ghép chuỗi trace của lượt cục bộ đã bỏ.

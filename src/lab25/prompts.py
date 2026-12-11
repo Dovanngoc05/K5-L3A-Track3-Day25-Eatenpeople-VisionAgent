@@ -19,11 +19,17 @@ DECISION_SCHEMA = (
 
 CATEGORY_RULES = {
     "damage": "APPROVE the damage claim only if visible physical damage supports it; REJECT if the item looks intact. "
-              "bbox_2d = the damaged region (or the intact item if you REJECT).",
+              "bbox_2d = one enclosing rectangle around the full connected region of visible damage: "
+              "include the complete crushed or dented surface and connected tears, not only the darkest hole "
+              "or one short crease. Exclude intact surfaces and unrelated background. "
+              "For REJECT, locate the intact item. If the claimed package is absent, ABSTAIN/MISSING_EVIDENCE.",
     "pod": "APPROVE if the image proves delivery (package at the door, or a signed delivery slip); REJECT otherwise. "
            "bbox_2d = the package or the signature.",
     "invoice": "APPROVE only if the invoice TOTAL is legible and matches the claimed amount; REJECT if it does not match. "
-               "bbox_2d = the TOTAL amount field.",
+               "bbox_2d = the complete final TOTAL row, including its label, full numeric amount and currency. "
+               "Exclude line items, subtotal and tax rows. Read the amount from the image independently of the claim: "
+               "the claimed amount is not visual evidence. If the final TOTAL row is covered or unreadable, "
+               "ABSTAIN with OCCLUDED or BLURRY instead of guessing or substituting another amount.",
     "other": "Decide whether the image contains evidence for the claim. bbox_2d = the evidence region.",
 }
 

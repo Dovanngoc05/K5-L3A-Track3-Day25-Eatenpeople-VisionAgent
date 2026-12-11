@@ -67,6 +67,12 @@ def enforce_consistency(fields: dict, box_norm1000) -> dict:
                         f"decision không hợp lệ ({fields.get('decision')!r}) -> ép ABSTAIN/MISSING_EVIDENCE")
     if box_norm1000 is None:
         return _abstain("MISSING_EVIDENCE", f"decision={decision} nhưng không có box -> ép ABSTAIN/MISSING_EVIDENCE")
+    # Validate original coordinate types before rounding: bool and numeric strings
+    # must not become apparently valid integer coordinates through float().
+    errs = box_errors(box_norm1000)
+    if errs:
+        return _abstain("MISSING_EVIDENCE",
+                        f"box không hợp lệ {box_norm1000}: {'; '.join(errs)} -> ép ABSTAIN/MISSING_EVIDENCE")
     try:
         box = [int(round(float(v))) for v in box_norm1000]
     except (TypeError, ValueError, OverflowError):
