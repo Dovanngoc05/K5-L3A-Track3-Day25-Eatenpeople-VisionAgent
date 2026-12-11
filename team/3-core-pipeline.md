@@ -63,10 +63,43 @@
 
 - Phân tích ca sai (nếu có), nhất là "đúng quyết định, sai bằng chứng":
 
+> Ghi chú chuẩn bị (dùng khi phân tích, xoá trước khi gửi QA):
+> - `dmg_01` chỉ 300 × 317 px — ảnh nhỏ, gold box khoanh góc thùng móp/rách `[340, 233, 750, 886]` (~27% ảnh).
+> - `inv_01` 1086 × 1448 px — gold box khoanh dòng TOTAL `25.000.000` `[572, 583, 849, 646]`, claim 25000000 VND khớp → gold APPROVE.
+>   Lưu ý hoá đơn có số học không khớp (các dòng cộng lại ≠ Subtotal), model có thể bị nhiễu khi đọc.
+> - `pod_01` 1086 × 1448 px — gold box khoanh chữ ký `[559, 790, 875, 894]`.
+> - Probe cho mean IoU chỉ 0.46: model khoanh **rộng hơn** gold ở damage (IoU 0.30) và **hẹp hơn** ở invoice (IoU 0.32),
+>   nên IoU@0.5 của `dmg_01` và `inv_01` có rủi ro trượt dù quyết định đúng. Đây là nguồn giải thích cho ô
+>   "đúng quyết định, sai bằng chứng" nếu xảy ra.
+
 ## Nháp report — §7. Handwriting Case
 
-- `image_id`:            · `trace_id`:
-- ![](overlays/<image_id>.png)
-- Gold box ở đâu, pred box ở đâu, model đọc ra gì (trích `raw_response`):
-- Kết quả đúng hay sai? Nếu sai: độ phân giải / ngôn ngữ (đọc sai) / grounding (khoanh lệch) — kèm bằng chứng từ `raw_response` và bảng sweep.
-- Nếu đúng: ghi trung thực là đúng + rủi ro còn lại (N=1, chữ khác nét, max_pixels thấp hơn…). Không bịa ca thất bại.
+> Hướng dẫn điền (xoá khối này khi gửi QA): chỗ `«...»` điền sau khi chạy `main`.
+> `trace_id` lấy từ dòng `pod_01` trong `predictions_main.jsonl`; `raw_response` tìm trong `raw_traces.jsonl` theo `trace_id` đó.
+
+**Ca được chọn:** `image_id` = `pod_01` (category `pod`, `has_handwriting=true`) · `trace_id` = «...»
+
+![](overlays/pod_01.png)
+
+**Ảnh và gold.** Ảnh chụp biên bản giao nhận hàng hoá tiếng Việt kẹp trên bìa, kích thước 1086 × 1448 px; các trường
+người nhận, số điện thoại, địa chỉ và tên người ký đã được che đen. Claim gửi cho model: *"The delivery slip proves the
+recipient received the package."*, evidence hint: *"the handwritten recipient signature at the bottom of the slip"*.
+Gold decision là `APPROVE`. Gold box `[559, 790, 875, 894]` (hệ 0–1000) khoanh **chữ ký viết tay** ở góc dưới bên phải,
+ngay dưới dòng "Ký nhận" (khoảng 343 × 151 px trên ảnh gốc, tức ~3.3% diện tích ảnh). Phía trên chữ ký còn một dòng
+chữ viết tay khác ("Đã nhận hàng, thùng móp góc") không thuộc gold box, đây là vùng dễ gây nhầm cho grounding.
+
+**Kết quả của model.** Pred box = «...», IoU với gold = «...» (IoU@0.5: «đạt/không đạt»). Decision = «...» so với gold
+`APPROVE`. Model trả `rationale`: «trích nguyên văn từ predictions_main.jsonl». Trích `raw_response`: «...».
+
+**Phân tích.** Main chạy ở `max_pixels` mặc định 401408 của server, nên ảnh 1.57 MP bị thu nhỏ khoảng 2 lần mỗi chiều
+(khoảng 544 × 736 px theo bội số 32); chữ ký còn khoảng 170 × 75 px sau khi thu nhỏ.
+- «Nếu đúng:» Model khoanh đúng chữ ký và quyết định đúng. Đây là kết quả thành công, không phải lỗi. Rủi ro còn lại:
+  chỉ N=1 ảnh; chữ ký to, nét đậm và nằm tách biệt; với chữ ký nhỏ hơn, nét mờ, hoặc ở `max_pixels` thấp hơn
+  (xem sweet spot ở mục 3) thì grounding có thể lệch sang dòng chữ viết tay phía trên hoặc ô "Ký nhận" đã che.
+  Model cũng chỉ cần *thấy có* chữ ký, không cần đọc được tên, nên ca này chưa kiểm tra khả năng đọc chữ viết tay tiếng Việt.
+- «Nếu sai, chọn nguyên nhân có bằng chứng:» (a) grounding: box lệch sang dòng "Đã nhận hàng…" hoặc ô bị che →
+  dẫn toạ độ từ `raw_response`; (b) độ phân giải: box đúng vùng nhưng quá rộng/hẹp → đối chiếu xu hướng IoU theo
+  `max_pixels` trong bảng sweep; (c) ngôn ngữ: rationale hiểu sai nội dung tiếng Việt → trích rationale.
+
+*Phương án dự phòng nếu cần ca thứ hai:* `inv_01` (`has_handwriting=true`, ghi chú tay "Đã kiểm đếm – 11/12", "Đã nhận –
+11/12/2026"), nhưng bằng chứng của claim ở ảnh này là dòng TOTAL **in** `25.000.000`, không phải chữ viết tay.
