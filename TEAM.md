@@ -13,8 +13,8 @@
 |---|---|---|---|---|
 | 1 | Đỗ Văn Ngọc | 2A202603391 | Infra & Sweep Lead | Dựng Colab T4 + ngrok, `overlay.py`, `sweep.py`, `token_sweep.csv`, nháp §3 report |
 | 2 | Nguyễn Tuấn Hiếu | 2A202603374 | Data & Probe Lead | TODO |
-| 3 | Thân Đức Trung | 2A202603449 | Stress Test & QA Lead | TODO |
-| 4 | Trần Mạnh Hùng | 2A202603496 | Core Pipeline Lead | TODO |
+| 3 | Thân Đức Trung | 2A202603449 | Core Pipeline Lead | `geometry.py` (iou, box_errors, prediction_errors, wilson_ci), `enforce_consistency`, chạy main + overlays, nháp §4 §7 report |
+| 4 | Trần Mạnh Hùng | 2A202603496 | Stress Test & QA Lead | TODO |
 
 Nhóm 3 người: xoá dòng 4 ở đây, trong `submission/group_info.json` và trong mục 0 của `submission/report.md`. Chia phần Stress Test & QA cho 3 người và ghi rõ trong cột đóng góp.
 
@@ -44,12 +44,12 @@ Mỗi người chỉ sửa khối của mình (tránh conflict khi push).
 - Khó khăn và cách xử lý:
 
 <!-- Khối 3: Core Pipeline Lead -->
-## HoVaTen-MSSV
+## ThanDucTrung-2A202603449
 
 - Vai trò: Core Pipeline Lead
-- Phần đã làm (file / commit):
-- Điều đã hiểu được:
-- Khó khăn và cách xử lý:
+- Phần đã làm (file / commit): `PLAN.md`, `team/`, `.gitattributes` để chia việc và chống conflict (`a531427`); `src/lab25/geometry.py` (`iou`, `box_errors`, `prediction_errors`, `wilson_ci`) và `enforce_consistency` trong `src/lab25/pipeline.py` (`4d03ed9`); chạy `run_lab.py main` + `overlays` tạo `submission/predictions_main.jsonl`, `submission/overlays/` (`c33f8f6`); nháp §4 và §7 của report trong `team/3-core-pipeline.md` (`3d0a622`).
+- Điều đã hiểu được: Pipeline phải ép đầu ra của model về schema nhất quán (abstain thì không có box, không abstain thì box phải hợp lệ) trước khi chấm; IoU@0.5 và Decision Accuracy đo hai thứ khác nhau — trên tập main model quyết định đúng 3/3 nhưng chỉ 1/3 box đạt IoU ≥ 0.5, tức có ca "đúng quyết định, sai bằng chứng"; Wilson CI cho thấy với N=3 khoảng tin cậy rất rộng.
+- Khó khăn và cách xử lý: `dmg_01` và `inv_01` có IoU thấp (0.09 và 0.27) dù quyết định đúng. Xem overlay thì box của model nằm trọn trong gold box (model khoanh hẹp hơn cách nhóm gán nhãn), cùng xu hướng với probe và sweep; ghi nhận trung thực trong §4 thay vì sửa box hay chạy lại để chọn kết quả đẹp. Chỉ một máy được ghi `raw_traces.jsonl` nên phối hợp thứ tự chạy (baton) với nhóm.
 
 <!-- Khối 4: Stress Test & QA Lead -->
 ## HoVaTen-MSSV

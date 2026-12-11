@@ -1,6 +1,6 @@
 # Vai trò 3 — Core Pipeline Lead
 
-**Người làm:** _(họ tên)_ · Quy tắc chung: [PLAN.md](../PLAN.md)
+**Người làm:** Thân Đức Trung · Quy tắc chung: [PLAN.md](../PLAN.md)
 
 **File của bạn (chỉ bạn sửa):** `src/lab25/geometry.py`, `src/lab25/pipeline.py`,
 `submission/predictions_main.jsonl`, `submission/overlays/`, file này.
