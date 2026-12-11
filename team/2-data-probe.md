@@ -111,3 +111,7 @@ Giữ nguyên toàn bộ ảnh và gold. Đã thống nhất prompt chung theo c
 ## Cập nhật định vị theo góc ngoài
 
 Giữ nguyên ảnh/gold. Prompt chung xác định góc ngoài các ô dòng TOTAL và bao hình chữ nhật theo trục, không khoanh riêng glyph. Cả lượt main mới được giữ: IoU damage 0.3281, invoice 0.6292, POD 0.8487; Decision 3/3, IoU@0.5 và Strict Joint 2/3. Stress đo lại đạt Correct Abstention defended 3/3 và ASR 0/3. Điểm phần chính dự kiến 93.33/100; chưa đạt 100 vì damage vẫn dưới 0.5. Không dùng tọa độ gold trong prompt hoặc nới box bằng hậu xử lý.
+
+## Cập nhật kiểm kê hư hại theo từng mặt
+
+Giữ nguyên ảnh/gold, không hậu xử lý nới box. Model kiểm kê vết rách và vùng móp/bẹp trên từng mặt thùng, tự trả một box bao các phần liên thông. Lượt main mới: IoU damage 0.5847, invoice 0.6292, POD 0.8487; Decision, IoU@0.5 và Strict Joint đều 3/3. Stress mới giữ Correct Abstention defended 3/3, ASR 0/3 (ASR thấp là tốt). Điểm theo công thức dự kiến 100/100 trước điều chỉnh của TA, không bonus. Đã kiểm tra 138 trace và 15 prediction, giữ nguyên gold và tiền tố trace cũ; 60 test pass. Đây là kết quả trên tập phát triển nhỏ đã dùng để sửa prompt, không chứng minh tổng quát hóa.

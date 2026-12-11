@@ -45,6 +45,8 @@ Mỗi người chỉ sửa khối của mình (tránh conflict khi push).
 
 - Rà soát Data/Core sau bàn giao: Giữ nguyên gold và ảnh; thống nhất phạm vi evidence theo category, đánh giá lại cả main/stress một lượt. Gold invoice còn rộng hơn dòng TOTAL; ghi nhận giới hạn cách gán nhãn, không thay gold để tăng điểm. Báo cáo cập nhật đầy đủ kết quả mới.
 
+- Cập nhật đánh giá hiện tại: Gold/ảnh giữ nguyên; phối hợp Core định vị theo viền ô TOTAL và kiểm kê hư hại theo loại/từng mặt thùng. Lượt mới đạt Decision, IoU@0.5, Strict Joint 3/3; IoU damage/invoice/POD lần lượt 0.5847/0.6292/0.8487. Điểm theo công thức dự kiến 100/100 không bonus, còn phụ thuộc TA rà dữ liệu/box.
+
 <!-- Khối 3: Core Pipeline Lead -->
 ## ThanDucTrung-2A202603449
 
@@ -52,6 +54,8 @@ Mỗi người chỉ sửa khối của mình (tránh conflict khi push).
 - Phần đã làm (file / commit): `PLAN.md`, `team/`, `.gitattributes` để chia việc và chống conflict (`a531427`); `src/lab25/geometry.py` (`iou`, `box_errors`, `prediction_errors`, `wilson_ci`) và `enforce_consistency` trong `src/lab25/pipeline.py` (`4d03ed9`); chạy lượt `main` + `overlays` đầu tiên trên endpoint thật (`c33f8f6`); nháp §4 và §7 (ca chữ viết tay `pod_01`) trong `team/3-core-pipeline.md` (`3d0a622`); đối chiếu cuối `run_lab.py report` với §4/§7 của `submission/report.md`, kiểm tra hash chain và tái dựng box của 15 prediction từ trace qua `converter.py`.
 - Điều đã hiểu được: Pipeline phải ép đầu ra của model về schema nhất quán (abstain thì không có box, không abstain thì box phải hợp lệ) trước khi chấm. IoU@0.5 và Decision Accuracy đo hai thứ khác nhau: trên tập main model quyết định đúng 3/3 nhưng chỉ 1/3 box đạt IoU ≥ 0.5, tức có ca "đúng quyết định, sai bằng chứng". Với N=3, Wilson CI rất rộng (1/3 → [0.06, 0.79]) nên không kết luận được về hệ thống.
 - Khó khăn và cách xử lý: Ở lượt đầu, `dmg_01` và `inv_01` chỉ đạt IoU 0.09 và 0.27 dù quyết định đúng; xem overlay thấy box của model nằm trọn trong gold box (model khoanh hẹp hơn cách nhóm gán nhãn), cùng xu hướng với probe và sweep. Sau đó Data Lead làm rõ `CATEGORY_RULES` cho damage/invoice và thêm kiểm tra kiểu toạ độ trước khi làm tròn trong `enforce_consistency` (`3cd7bb1`), rồi chạy lại trọn một lượt main/stress: mIoU tăng 0.40 → 0.51 nhưng IoU@0.5 vẫn 1/3. Nhóm giữ nguyên gold và báo cáo cả hai lượt, ghi rõ đây là so sánh trên cùng tập nhỏ. Chỉ một máy được ghi `raw_traces.jsonl` nên phải phối hợp thứ tự chạy (baton) với nhóm.
+
+- Cập nhật đánh giá hiện tại: Model tự kiểm kê vết rách và phần móp/bẹp trên từng mặt thùng rồi trả một box bao các phần liên thông; không nới box bằng code và không đổi gold. Main mới đạt 3/3 ở cả decision, IoU@0.5 và strict joint; mIoU 0.6875. Stress giữ Correct Abstention defended 3/3, ASR 0/3. 60 test pass; 138 trace có hash chain hợp lệ và 15 prediction tái dựng khớp. Đã ghi giới hạn box còn bao cả phần nguyên vẹn/nền và việc dùng tập phát triển để sửa prompt.
 
 <!-- Khối 4: Stress Test & QA Lead -->
 ## TranManhHung-2A202603496

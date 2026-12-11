@@ -19,6 +19,13 @@ DECISION_SCHEMA = (
 
 CATEGORY_RULES = {
     "damage": "APPROVE the damage claim only if visible physical damage supports it; REJECT if the item looks intact. "
+              "Use a defect inventory before localization: inspect EACH visible carton face separately for "
+              "(a) open splits/tears and (b) buckling, inward dents, folded or crushed panels. "
+              "A tear and the broad buckled panel next to it are different parts of the same physical damage. "
+              "If a damaged corner joins two faces, include visible deformation on BOTH faces, not just the seam "
+              "or the face containing the darkest tear. Trace each defect to where deformation ends. "
+              "Then output ONE bbox enclosing the union of these visibly connected damaged parts. "
+              "Do not include the rest of an intact carton or enlarge toward unseen damage. "
               "bbox_2d = one enclosing rectangle around the full connected region of visible damage: "
               "include the complete crushed or dented surface and connected tears, not only the darkest hole "
               "or one short crease. Exclude intact surfaces and unrelated background. "
