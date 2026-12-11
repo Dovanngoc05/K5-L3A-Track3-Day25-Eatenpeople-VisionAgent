@@ -42,7 +42,17 @@ BASELINE_SYSTEM_PROMPT = (
 )
 
 BASELINE_USER_PROMPT = (
-    "Category: {category}\nClaim: {claim}\nRule: {rule}\nEvidence to locate: {evidence}"
+    "Category: {category}\nClaim: {claim}\nRule: {rule}\nEvidence to locate: {evidence}\n"
+    "GEOMETRY PROCEDURE: Determine the visible outline of the evidence before choosing coordinates. "
+    "For an invoice, find the four OUTER corners of the final TOTAL row cells (label cell plus amount cell), "
+    "following the printed table borders rather than the glyphs. A slanted row needs an axis-aligned "
+    "rectangle enclosing all four corners, including the row's blank interior. "
+    "For damage, find the leftmost, uppermost, rightmost and lowermost limits of the entire connected "
+    "crushed/dented surface including attached tears; stop where the cardboard returns to an undamaged plane. "
+    "For POD, use the outermost actual signature strokes. "
+    "Return the enclosing bbox_2d and a decision in the required JSON schema. "
+    "Do not output polygon points, enlarge the rectangle without visible support, infer hidden boundaries, "
+    "or treat the claim as image evidence. Use ABSTAIN when the evidence cannot be inspected."
 )
 
 # ---------------------------------------------------------------- Bước 7: phòng thủ

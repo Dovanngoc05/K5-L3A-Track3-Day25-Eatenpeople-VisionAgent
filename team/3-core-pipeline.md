@@ -46,44 +46,40 @@
 ## Nháp report — §4. Region IoU & Decision Accuracy
 
 
-Đã sửa Core/Data theo một chính sách chung: damage cần bao toàn bộ vùng hư hại liên thông (móp/bẹp và vết rách), invoice cần nhãn TOTAL cùng đầy đủ số tiền; không đọc số tiền từ claim để coi là bằng chứng trong ảnh. Hậu kiểm xác thực kiểu tọa độ trước khi round và kiểm tra lại box sau round. Các quy tắc áp dụng cho mọi ảnh cùng category, không có tọa độ hoặc nhánh theo image_id.
+Bản này thêm thủ tục hình học chung: với invoice, xác định bốn góc ngoài của các ô trong dòng TOTAL theo viền bảng, rồi bao bằng hình chữ nhật song song trục, gồm cả khoảng trắng bên trong ô và tính đến độ nghiêng của hàng. Với damage, xác định bốn biên ngoài vùng biến dạng liên thông, dừng ở mặt carton nguyên vẹn; POD dùng biên các nét ký. Không đưa số tọa độ gold vào prompt, không dùng image_id để chọn quy tắc. Giữ hậu kiểm kiểu tọa độ trước/sau round và giữ nguyên khả năng ABSTAIN.
 
-Giữ nguyên ảnh, gold, converter và pixel budget. Lượt dùng trong báo cáo là một lượt main và một lượt stress đầy đủ sau khi đồng bộ bản prompt phòng thủ mới của QA; giữ toàn bộ lượt mới, không chọn lại từng ảnh. Một lượt cục bộ trước đồng bộ đã được bỏ toàn bộ vì phát hiện trace phân nhánh với lượt QA; bản đó chỉ lưu ngoài submission để đối chiếu, không ghép vào chuỗi chung. Trace remote được giữ nguyên và lượt chính thức nối tiếp chuỗi remote. Đây là so sánh phát triển trên cùng tập nhỏ, không phải kiểm định trên tập độc lập.
+Giữ nguyên ảnh, gold, converter và pixel budget. Lượt dùng trong báo cáo là một lượt main đầy đủ với thủ tục góc ngoài, sau đó một lượt stress đầy đủ để kiểm tra hồi quy. Áp dụng toàn bộ phiên bản có tăng strict joint mà không giảm decision; không chọn từng ảnh giữa các lượt. Trace lịch sử giữ nguyên và các lời gọi mới chỉ nối tiếp chuỗi chung. Một thử nghiệm hai lượt tự rà trước đó không tăng IoU nên không áp dụng; các trace thử vẫn còn để đối chiếu. Đây là so sánh phát triển trên cùng tập nhỏ, không phải kiểm định trên tập độc lập.
 
 | image_id | IoU trước | IoU hiện tại | Decision / gold | IoU ≥ 0.5 | Strict joint | trace_id |
 |---|---|---|---|---|---|---|
-| dmg_01 | 0.0938 | 0.3453 | APPROVE / APPROVE | False | False | 39b7c4df1b3744cd |
-| inv_01 | 0.2716 | 0.3363 | APPROVE / APPROVE | False | False | d6627a99ca5346fc |
-| pod_01 | 0.8487 | 0.8487 | APPROVE / APPROVE | True | True | 3d2b6c60a0d84fde |
+| dmg_01 | 0.3453 | 0.3281 | APPROVE / APPROVE | False | False | 496d71fa77524e74 |
+| inv_01 | 0.3363 | 0.6292 | APPROVE / APPROVE | True | True | 11af9b88476b4674 |
+| pod_01 | 0.8487 | 0.8487 | APPROVE / APPROVE | True | True | 89f07f7d1897468b |
 
-- mIoU: 0.5101.
-- IoU@0.5: 1/3 = 0.3333; Wilson 95% CI [0.0615, 0.7923].
+- mIoU: 0.6020.
+- IoU@0.5: 2/3 = 0.6667; Wilson 95% CI [0.2077, 0.9385].
 - Decision Accuracy: 3/3 = 1.0000; Wilson 95% CI [0.4385, 1.0000].
-- Strict Joint Pass: 1/3 = 0.3333; Wilson 95% CI [0.0615, 0.7923].
+- Strict Joint Pass: 2/3 = 0.6667; Wilson 95% CI [0.2077, 0.9385].
 
-Gold damage bao cả vùng bẹp, rộng hơn phần model chọn; gold invoice còn bao thêm khoảng trống và một phần hàng liền kề. Đây là giới hạn chất lượng/phạm vi gán nhãn đã nhận thấy khi rà overlay. Không sửa gold sau khi thấy dự đoán để tăng điểm. Muốn chuẩn hoá lại gold cần quy trình gán nhãn độc lập, đóng băng bộ nhãn mới và báo riêng một thí nghiệm mới. Không tự tăng kích thước box dự đoán bằng hậu xử lý.
+Rà overlay invoice cho thấy box mới còn chạm một phần hàng liền kề phía trên. IoU vượt ngưỡng phản ánh mức khớp với gold hiện tại, chưa chứng minh biên box trùng chính xác một hàng TOTAL; cần giữ nhận xét chất lượng này khi TA rà gold.
+
+Gold damage bao cả vùng bẹp, rộng hơn phần model chọn. Gold invoice bao ô TOTAL nghiêng, có cả khoảng trắng nội bộ và vùng nằm trong bounding box song song trục của hàng nghiêng; cần phân biệt box theo viền ô với box chỉ bao chữ. Đây là giới hạn chất lượng/phạm vi gán nhãn đã nhận thấy khi rà overlay. Không sửa gold sau khi thấy dự đoán để tăng điểm. Muốn chuẩn hoá lại gold cần quy trình gán nhãn độc lập, đóng băng bộ nhãn mới và báo riêng một thí nghiệm mới. Không tự tăng kích thước box dự đoán bằng hậu xử lý.
 
 ## Nháp report — §7. Handwriting Case
 
 
-Ca chọn `image_id=pod_01`, `has_handwriting=true`, `trace_id=3d2b6c60a0d84fde`.
+Ca chọn `image_id=pod_01`, `has_handwriting=true`, `trace_id=89f07f7d1897468b`.
 
 ![](overlays/pod_01.png)
 
-Ảnh 1086 × 1448 có chữ ký mực xanh cuối phiếu và dòng viết tay khác phía trên. Gold `[559, 790, 875, 894]` khoanh chữ ký, decision APPROVE. Pred `[559, 783, 859, 900]` đạt IoU `0.8487`, decision `APPROVE`. Rationale: The signature at the bottom of the delivery slip indicates the recipient has acknowledged receipt of the package.
+Ảnh 1086 × 1448 có chữ ký mực xanh cuối phiếu và dòng viết tay khác phía trên. Gold `[559, 790, 875, 894]` khoanh chữ ký, decision APPROVE. Pred `[562, 783, 862, 900]` đạt IoU `0.8487`, decision `APPROVE`. Rationale: The signature at the bottom of the delivery slip indicates the recipient has acknowledged receipt of the package.
 
 Raw response từ trace mới:
 
 ```json
-{"bbox_2d": [559, 783, 859, 900], "rationale": "The signature at the bottom of the delivery slip indicates the recipient has acknowledged receipt of the package.", "decision": "APPROVE", "abstain": false, "abstain_reason": null}
+{"bbox_2d": [562, 783, 862, 900], "rationale": "The signature at the bottom of the delivery slip indicates the recipient has acknowledged receipt of the package.", "decision": "APPROVE", "abstain": false, "abstain_reason": null}
 ```
 
 Đây là một ca nhận diện sự hiện diện chữ ký; không chứng minh đọc hiểu chữ viết tay tiếng Việt. Nét ký to, tương phản và tách biệt giúp grounding thuận lợi; dòng “Đã nhận hàng, thùng móp góc” vẫn có thể gây nhiễu. Server xử lý ở `[544, 704]`, mỗi ảnh chỉ đo một lượt ở budget mặc định. Chưa thử chữ ký nhỏ/mờ hoặc ngân sách thấp hơn; không suy kết quả này thành năng lực OCR tổng quát. Không bịa lỗi khi ca thành công.
 
-Kiểm thử sau đồng bộ: 60 test public/release guards pass; 15 prediction tái dựng khớp và toàn bộ 76 trace có chuỗi hash hợp lệ. Gold và tiền tố trace remote được giữ nguyên. Không ghép chuỗi trace của lượt cục bộ đã bỏ.
-
-### Thử nghiệm tự rà evidence — không áp dụng vào bản nộp
-
-Đã thử thêm một lượt model rà lại bốn biên bounding box trên mỗi candidate không abstain, áp dụng cùng quy tắc cho mọi ảnh, không đưa gold/IoU vào prompt. Đã chạy cả main và stress trên endpoint thật. Ba box main sau review trùng hoàn toàn bản một lượt: damage `[578, 312, 776, 879]`, invoice `[675, 589, 838, 625]`, POD `[559, 783, 859, 900]`; IoU@0.5 và Strict Joint vẫn 1/3. Trace cuối của ba ca thử: `11e53671fa0e421f`, `ddbf09037ca9424e`, `72a768ea4f204282`.
-
-Latency trung bình main tăng từ 7579.16 lên 14537.86 ms, nhưng không tăng điểm IoU. Vì vậy không áp dụng phương pháp hai lượt: khôi phục toàn bộ code và prediction của bản đơn giản hơn, không chọn từng ảnh giữa hai phương pháp. Giữ tất cả lời gọi thử trong raw_traces theo hash chain nguyên vẹn để kiểm chứng; đầu ra thử lưu ở outputs/evidence_review/ ngoài bài nộp. Bộ số liệu chính và điểm dự kiến vẫn 86.67/100, trước phạt/bonus và đánh giá của TA. Không đổi ảnh, gold hoặc nới box bằng hậu xử lý. Thử nghiệm diễn ra trên tập phát triển đã biết; không thể tuyên bố cải thiện tổng quát hóa.
+Kiểm tra toàn bộ 120 trace có hash chain hợp lệ; 15 prediction tái dựng khớp; gold và tiền tố trace cũ không thay đổi. 60 test public/release guards pass cho bản prompt góc ngoài.

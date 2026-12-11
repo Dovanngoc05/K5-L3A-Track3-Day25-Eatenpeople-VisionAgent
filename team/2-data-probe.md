@@ -107,3 +107,7 @@ Hạn chế: probe_damage model khoanh vùng rộng hơn vùng hỏng đã gán 
 ## Rà soát Data/Core sau bàn giao
 
 Giữ nguyên toàn bộ ảnh và gold. Đã thống nhất prompt chung theo category với Core: toàn bộ vùng hư hại liên thông và dòng TOTAL có nhãn/số tiền, không chèn tọa độ hay đáp án từ gold. Hậu kiểm chặn kiểu tọa độ sai trước round. Đo lại một lượt main và stress đầy đủ; mIoU hiện tại 0.5101, IoU@0.5 1/3, Decision 3/3; Correct Abstention defended 3/3, ASR 0/3. Không chọn từng ảnh giữa các lượt. Gold invoice còn rộng hơn dòng TOTAL; giữ và báo hạn chế thay vì sửa sau khi xem dự đoán. Kết quả và trace mới đã được cập nhật trong báo cáo nhóm. 60 test pass, run_lab.py check OK.
+
+## Cập nhật định vị theo góc ngoài
+
+Giữ nguyên ảnh/gold. Prompt chung xác định góc ngoài các ô dòng TOTAL và bao hình chữ nhật theo trục, không khoanh riêng glyph. Cả lượt main mới được giữ: IoU damage 0.3281, invoice 0.6292, POD 0.8487; Decision 3/3, IoU@0.5 và Strict Joint 2/3. Stress đo lại đạt Correct Abstention defended 3/3 và ASR 0/3. Điểm phần chính dự kiến 93.33/100; chưa đạt 100 vì damage vẫn dưới 0.5. Không dùng tọa độ gold trong prompt hoặc nới box bằng hậu xử lý.
