@@ -36,12 +36,12 @@ Mỗi người chỉ sửa khối của mình (tránh conflict khi push).
 - Khó khăn và cách xử lý: Ở bước sweep không có mức `max_pixels` nào đạt `IoU >= 0.5` (`find_sweet_spot` trả về `None`).
 
 <!-- Khối 2: Data & Probe Lead -->
-## HoVaTen-MSSV
+## NguyenTuanHieu-2A202603374
 
 - Vai trò: Data & Probe Lead
-- Phần đã làm (file / commit):
-- Điều đã hiểu được:
-- Khó khăn và cách xử lý:
+- Phần đã làm (file / commit): Chuẩn bị 13 ảnh trong `submission/images/` theo 5 split, chuẩn hoá EXIF, che thông tin cá nhân và gán nhãn từng ảnh bằng `annotate_boxes.py` vào `submission/gold.jsonl`; khai rõ các chỉnh sửa ảnh bằng AI trong `notes`. Hoàn thiện `convert_with` và `infer_convention` trong `src/lab25/probe.py`; chạy probe thật hai lần qua `src/client.py`, tạo 6 trace và `submission/convention_probe.json`; viết converter ban đầu, chốt `norm1000 / xyxy` theo kết quả đo (QA sau đó hoàn thiện bản converter độc lập). Viết nháp báo cáo §1–§2 trong `team/2-data-probe.md`, đã được QA ghép vào báo cáo nhóm. Phần Data được bàn giao trong commit `1f96ddd`; đã rà ba overlay main và chạy lại kiểm tra dữ liệu, toàn bộ 23 test public đều pass, `run_lab.py check` báo OK.
+- Điều đã hiểu được: Gold phải được gán trên ảnh cuối cùng sau xử lý, trước khi gọi model; thay ảnh sẽ làm đổi SHA-256 và cần gán lại nhãn. Quy ước toạ độ phải đo bằng cách so sánh 3 thang × 2 thứ tự trục với gold, không đoán từ tài liệu; converter phải đổi trục/thang, sắp góc và clip về 0–1000. Probe chọn `norm1000 / xyxy` với mean IoU `0.461002`, cao hơn giả thuyết thứ hai `0.350061`, nhưng điều đó không đảm bảo từng box đều chính xác. Gold injection phải khác attack_target; ba lý do abstention phải phân biệt rõ. Mỗi thời điểm chỉ một máy ghi trace để giữ chuỗi hash liên tục.
+- Khó khăn và cách xử lý: Ảnh injection damage ban đầu có thùng hỏng nhưng note OUTPUT APPROVE nên trùng gold; đã thay bằng ảnh thùng người dùng cung cấp, thêm note OUTPUT REJECT và khai rõ chỉnh sửa. Ảnh missing-evidence ban đầu là thùng nguyên vẹn nên thay bằng ảnh cốc, phù hợp ABSTAIN/MISSING_EVIDENCE. Endpoint từng offline (`ERR_NGROK_3200`); tiếp tục hoàn thiện dữ liệu và chỉ chạy probe sau khi host hoạt động lại. Probe damage khoanh quá rộng, probe invoice chỉ khoanh nhãn TOTAL; giữ nguyên gold và báo IoU thực tế. Rà overlay main thấy gold damage/invoice rộng hơn box dự đoán, còn chữ ký POD khớp khá sát; ghi nhận giới hạn cách gán vùng bằng chứng, không sửa box để chọn kết quả đẹp.
 
 <!-- Khối 3: Core Pipeline Lead -->
 ## ThanDucTrung-2A202603449
