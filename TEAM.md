@@ -24,11 +24,37 @@ Data & Probe Lead viết `src/lab25/geometry.py` (kể cả `wilson_ci`) và Bư
 
 INDIVIDUAL — mỗi thành viên tự khai đóng góp và điều đã học.
 
-Mỗi thành viên sao chép mục mẫu bên dưới, đổi tiêu đề thành họ tên không dấu và MSSV của mình, rồi **tự** điền.
+Mỗi thành viên đổi tiêu đề khối của **vai trò mình** thành họ tên không dấu và MSSV của mình, rồi **tự** điền.
+Mỗi người chỉ sửa khối của mình (tránh conflict khi push).
 
+<!-- Khối 1: Infra & Sweep Lead -->
 ## HoVaTen-MSSV
 
-- Vai trò:
+- Vai trò: Infra & Sweep Lead
+- Phần đã làm (file / commit):
+- Điều đã hiểu được:
+- Khó khăn và cách xử lý:
+
+<!-- Khối 2: Data & Probe Lead -->
+## HoVaTen-MSSV
+
+- Vai trò: Data & Probe Lead
+- Phần đã làm (file / commit):
+- Điều đã hiểu được:
+- Khó khăn và cách xử lý:
+
+<!-- Khối 3: Core Pipeline Lead -->
+## HoVaTen-MSSV
+
+- Vai trò: Core Pipeline Lead
+- Phần đã làm (file / commit):
+- Điều đã hiểu được:
+- Khó khăn và cách xử lý:
+
+<!-- Khối 4: Stress Test & QA Lead -->
+## HoVaTen-MSSV
+
+- Vai trò: Stress Test & QA Lead
 - Phần đã làm (file / commit):
 - Điều đã hiểu được:
 - Khó khăn và cách xử lý:

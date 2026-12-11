@@ -1,0 +1,13 @@
+# Ảnh: luôn binary để SHA-256 trong gold.jsonl không đổi giữa các máy (Windows/macOS).
+*.jpg  binary
+*.jpeg binary
+*.png  binary
+*.webp binary
+
+# Trace hash chain: KHÔNG cho git tự merge (merge tự động = chuỗi gãy = INVALID).
+# Gặp conflict ở file này thì bỏ lần chạy của mình và chạy lại theo luật "baton" trong PLAN.md.
+submission/raw_traces.jsonl -merge
+
+# Dữ liệu dạng dòng: giữ LF trên mọi máy.
+*.jsonl text eol=lf
+*.csv   text eol=lf
