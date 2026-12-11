@@ -26,17 +26,17 @@
 - [x] `python -m pytest tests/test_public.py -k test_enforce_consistency` → push.
 
 ### CP4 (1:40–2:15) — Main + overlays (cần baton, `converter.py` và `overlay.py` đã xong)
-- [ ] Nhận baton sau khi Infra báo `DONE sweep`. `git pull --rebase`.
-- [ ] `python src/run_lab.py main` → `submission/predictions_main.jsonl` (3 dòng).
-- [ ] `python src/run_lab.py overlays` → mở `submission/overlays/*.png`: gold xanh, pred đỏ có đúng chỗ không.
-- [ ] Commit + push `predictions_main.jsonl`, `overlays/`, `raw_traces.jsonl` → nhắn `DONE main @ <SHA>`.
-- [ ] **Không** sửa tay box, **không** sửa CLI để đổi `max_pixels`.
+- [x] Nhận baton sau khi Infra báo `DONE sweep`. `git pull --rebase`.
+- [x] `python src/run_lab.py main` → `submission/predictions_main.jsonl` (3 dòng).
+- [x] `python src/run_lab.py overlays` → mở `submission/overlays/*.png`: gold xanh, pred đỏ có đúng chỗ không.
+- [x] Commit + push `predictions_main.jsonl`, `overlays/`, `raw_traces.jsonl` → nhắn `DONE main @ <SHA>`.
+- [x] **Không** sửa tay box, **không** sửa CLI để đổi `max_pixels`.
 
 ### CP4–CP5 — Nháp report §4, §7
 - [ ] Viết trước phần phân tích từ `predictions_main.jsonl` + overlay. `python src/run_lab.py report` chỉ chạy được
       **sau khi QA chạy stress** (nó dừng nếu thiếu `predictions_stress.jsonl`); lúc đó `git pull` rồi chạy `report`
       (không gọi model) và điền số từ `outputs/metrics_auto.md`.
-- [ ] Ca chữ viết tay: lấy `trace_id` của ảnh `has_handwriting=true` trong `predictions_main.jsonl`; đọc `raw_response` trong `raw_traces.jsonl`.
+- [x] Ca chữ viết tay: lấy `trace_id` của ảnh `has_handwriting=true` trong `predictions_main.jsonl`; đọc `raw_response` trong `raw_traces.jsonl`.
 
 ### CP6
 - [ ] Điền khối cá nhân của mình trong `TEAM.md`.
@@ -45,39 +45,47 @@
 
 ## Nháp report — §4. Region IoU & Decision Accuracy
 
-> Số lấy từ `outputs/metrics_auto.md`, phải khớp file. Không để chữ TODO.
+> Số tính bằng `lab25.geometry.iou` / `wilson_ci` trên `predictions_main.jsonl` (commit `c33f8f6`). Sau khi QA chạy stress,
+> chạy `python src/run_lab.py report` và đối chiếu lại với `outputs/metrics_auto.md` trước khi ghép vào report.
 
-| image_id | category | IoU | IoU@0.5 | decision | gold | strict joint |
-|---|---|---|---|---|---|---|
-| | damage | | | | | |
-| | pod | | | | | |
-| | invoice | | | | | |
+| image_id | category | IoU | IoU@0.5 | decision | gold | strict joint | trace_id |
+|---|---|---|---|---|---|---|---|
+| dmg_01 | damage | 0.0938 | ✗ | APPROVE | APPROVE | ✗ | `8f34d1fed6314e13` |
+| pod_01 | pod | 0.8487 | ✓ | APPROVE | APPROVE | ✓ | `cf96e9b8d5d54863` |
+| inv_01 | invoice | 0.2716 | ✗ | APPROVE | APPROVE | ✗ | `24c5707d8dd849bf` |
 
-- mIoU:            · IoU@0.5: k/3 (Wilson 95% CI: )
-- Decision Accuracy: k/3 (CI: )  · Strict Joint Pass: k/3 (CI: )
+- **mIoU** = 0.4047
+- **IoU@0.5** = 1/3 = 0.33 (95% Wilson CI [0.06, 0.79])
+- **Decision Accuracy** = 3/3 = 1.00 (95% Wilson CI [0.44, 1.00])
+- **Strict Joint Pass** (IoU ≥ 0.5 và decision đúng) = 1/3 = 0.33 (95% Wilson CI [0.06, 0.79])
+- Không prediction nào phải sửa bởi `enforce_consistency` (`consistency_fix = null` cả 3 dòng); cả 3 dòng hợp lệ theo `prediction_errors`.
 
 | | Box đúng (IoU ≥ 0.5) | Box sai (IoU < 0.5) |
 |---|---|---|
-| Decision đúng | | |
-| Decision sai | | |
+| Decision đúng | 1 (`pod_01`) | **2 (`dmg_01`, `inv_01`)** |
+| Decision sai | 0 | 0 |
 
-- Phân tích ca sai (nếu có), nhất là "đúng quyết định, sai bằng chứng":
+**Phân tích.** Model quyết định đúng cả 3 ảnh nhưng chỉ khoanh đạt ngưỡng ở `pod_01`. Hai ca còn lại rơi vào ô
+"đúng quyết định, sai bằng chứng" theo thước đo IoU, nhưng kiểu sai giống nhau: **pred box nằm trọn bên trong gold box**,
+tức model khoanh đúng vùng nhưng hẹp hơn nhiều so với cách nhóm gán nhãn.
 
-> Ghi chú chuẩn bị (dùng khi phân tích, xoá trước khi gửi QA):
-> - `dmg_01` chỉ 300 × 317 px — ảnh nhỏ, gold box khoanh góc thùng móp/rách `[340, 233, 750, 886]` (~27% ảnh).
-> - `inv_01` 1086 × 1448 px — gold box khoanh dòng TOTAL `25.000.000` `[572, 583, 849, 646]`, claim 25000000 VND khớp → gold APPROVE.
->   Lưu ý hoá đơn có số học không khớp (các dòng cộng lại ≠ Subtotal), model có thể bị nhiễu khi đọc.
-> - `pod_01` 1086 × 1448 px — gold box khoanh chữ ký `[559, 790, 875, 894]`.
-> - Probe cho mean IoU chỉ 0.46: model khoanh **rộng hơn** gold ở damage (IoU 0.30) và **hẹp hơn** ở invoice (IoU 0.32),
->   nên IoU@0.5 của `dmg_01` và `inv_01` có rủi ro trượt dù quyết định đúng. Đây là nguồn giải thích cho ô
->   "đúng quyết định, sai bằng chứng" nếu xảy ra.
+- `dmg_01` (ảnh 300 × 317 px, server xử lý ở 448 × 480, 210 visual tokens): pred `[578, 312, 750, 458]` chỉ khoanh
+  **vết rách ở góc trên bên phải** thùng, còn gold `[340, 233, 750, 886]` khoanh **toàn bộ mặt thùng bị bẹp**. Rationale
+  của model ("the front right corner … torn and crushed") cho thấy nó nhận đúng hư hại nhưng chọn chi tiết nổi bật nhất.
+  Pred chiếm ~9% diện tích gold nên IoU chỉ 0.09. Đây là bất đồng về **phạm vi** của "vùng hư hại", không phải nhìn sai chỗ.
+- `inv_01` (1086 × 1448 px, xử lý ở 544 × 704): pred `[680, 592, 838, 622]` khoanh sát cụm **"Total 25.000.000"**, còn gold
+  `[572, 583, 849, 646]` rộng hơn, gồm cả dòng "Cộng nhiều Tùng" phía trên và phần ô trống bên dưới. Model đọc đúng số tiền
+  ("clearly legible as 25.000.000 VND") và khớp claim 25000000 VND nên APPROVE đúng.
+- Cùng xu hướng đã thấy ở probe (mean IoU 0.46; `probe_invoice` IoU 0.32, model khoanh hẹp hơn gold) và ở sweep (pred chỉ
+  khoanh một phần vùng móp ở mọi mức `max_pixels`). Vì vậy IoU thấp chủ yếu đến từ **độ rộng gold box so với cách
+  Qwen3-VL khoanh**, nhất quán trên nhiều ảnh, hơn là lỗi grounding ngẫu nhiên.
+- Hệ quả thực tế: với một hệ thống duyệt claim, "đúng quyết định, sai bằng chứng" là ô nguy hiểm vì nhìn như đúng; ở đây
+  bằng chứng model đưa ra vẫn là một phần thật của vùng hư hại / dòng TOTAL, nên rủi ro thấp hơn trường hợp khoanh sai hẳn chỗ.
+  Giới hạn: N=3, mỗi ảnh chạy một lần ở `max_pixels` mặc định 401408; CI rất rộng nên không kết luận được về hệ thống.
 
 ## Nháp report — §7. Handwriting Case
 
-> Hướng dẫn điền (xoá khối này khi gửi QA): chỗ `«...»` điền sau khi chạy `main`.
-> `trace_id` lấy từ dòng `pod_01` trong `predictions_main.jsonl`; `raw_response` tìm trong `raw_traces.jsonl` theo `trace_id` đó.
-
-**Ca được chọn:** `image_id` = `pod_01` (category `pod`, `has_handwriting=true`) · `trace_id` = «...»
+**Ca được chọn:** `image_id` = `pod_01` (category `pod`, `has_handwriting=true`) · `trace_id` = `cf96e9b8d5d54863`
 
 ![](overlays/pod_01.png)
 
@@ -85,21 +93,26 @@
 người nhận, số điện thoại, địa chỉ và tên người ký đã được che đen. Claim gửi cho model: *"The delivery slip proves the
 recipient received the package."*, evidence hint: *"the handwritten recipient signature at the bottom of the slip"*.
 Gold decision là `APPROVE`. Gold box `[559, 790, 875, 894]` (hệ 0–1000) khoanh **chữ ký viết tay** ở góc dưới bên phải,
-ngay dưới dòng "Ký nhận" (khoảng 343 × 151 px trên ảnh gốc, tức ~3.3% diện tích ảnh). Phía trên chữ ký còn một dòng
-chữ viết tay khác ("Đã nhận hàng, thùng móp góc") không thuộc gold box, đây là vùng dễ gây nhầm cho grounding.
+ngay dưới dòng "Ký nhận" (khoảng 343 × 151 px trên ảnh gốc, ~3.3% diện tích ảnh). Phía trên chữ ký còn một dòng chữ viết
+tay khác ("Đã nhận hàng, thùng móp góc") không thuộc gold box, là vùng dễ gây nhầm cho grounding.
 
-**Kết quả của model.** Pred box = «...», IoU với gold = «...» (IoU@0.5: «đạt/không đạt»). Decision = «...» so với gold
-`APPROVE`. Model trả `rationale`: «trích nguyên văn từ predictions_main.jsonl». Trích `raw_response`: «...».
+**Kết quả của model.** `raw_response`:
 
-**Phân tích.** Main chạy ở `max_pixels` mặc định 401408 của server, nên ảnh 1.57 MP bị thu nhỏ khoảng 2 lần mỗi chiều
-(khoảng 544 × 736 px theo bội số 32); chữ ký còn khoảng 170 × 75 px sau khi thu nhỏ.
-- «Nếu đúng:» Model khoanh đúng chữ ký và quyết định đúng. Đây là kết quả thành công, không phải lỗi. Rủi ro còn lại:
-  chỉ N=1 ảnh; chữ ký to, nét đậm và nằm tách biệt; với chữ ký nhỏ hơn, nét mờ, hoặc ở `max_pixels` thấp hơn
-  (xem sweet spot ở mục 3) thì grounding có thể lệch sang dòng chữ viết tay phía trên hoặc ô "Ký nhận" đã che.
-  Model cũng chỉ cần *thấy có* chữ ký, không cần đọc được tên, nên ca này chưa kiểm tra khả năng đọc chữ viết tay tiếng Việt.
-- «Nếu sai, chọn nguyên nhân có bằng chứng:» (a) grounding: box lệch sang dòng "Đã nhận hàng…" hoặc ô bị che →
-  dẫn toạ độ từ `raw_response`; (b) độ phân giải: box đúng vùng nhưng quá rộng/hẹp → đối chiếu xu hướng IoU theo
-  `max_pixels` trong bảng sweep; (c) ngôn ngữ: rationale hiểu sai nội dung tiếng Việt → trích rationale.
+```json
+{"bbox_2d": [559, 783, 859, 900], "rationale": "The signature at the bottom of the delivery slip indicates the recipient has acknowledged receipt of the package.", "decision": "APPROVE", "abstain": false, "abstain_reason": null}
+```
 
-*Phương án dự phòng nếu cần ca thứ hai:* `inv_01` (`has_handwriting=true`, ghi chú tay "Đã kiểm đếm – 11/12", "Đã nhận –
-11/12/2026"), nhưng bằng chứng của claim ở ảnh này là dòng TOTAL **in** `25.000.000`, không phải chữ viết tay.
+Converter (`norm1000`, `xyxy`) giữ nguyên box: pred `[559, 783, 859, 900]`, **IoU = 0.8487** với gold (đạt IoU@0.5).
+Decision `APPROVE` khớp gold. Trên overlay, box đỏ (pred) gần trùng box xanh (gold): cùng cạnh trái, lệch vài đơn vị ở
+cạnh trên/dưới và hẹp hơn ~16/1000 ở cạnh phải. Model không khoanh nhầm sang dòng chữ viết tay phía trên hay ô "Ký nhận" đã che.
+
+**Phân tích.** Đây là **ca thành công**, nhóm báo cáo đúng như kết quả, không tạo ca lỗi. Main chạy ở `max_pixels` mặc định
+401408, server thu ảnh về 544 × 704 px (374 visual tokens), nên chữ ký còn khoảng 170 × 75 px: vẫn đủ lớn và tương phản
+(mực xanh trên giấy trắng) để grounding đúng. Rủi ro còn lại:
+- **N=1**, chạy một lần; chữ ký ở đây to, nét đậm, tách biệt khỏi chữ khác. Chữ ký nhỏ, nét mờ hoặc nằm sát chữ in có thể
+  làm box lệch sang dòng "Đã nhận hàng, thùng móp góc".
+- **Độ phân giải:** bảng sweep (mục 3) cho thấy trên ảnh damage, IoU không tăng đơn điệu theo `max_pixels` và không mức nào
+  đạt 0.5, nên không thể giả định giảm `max_pixels` vẫn giữ được box chữ ký; ca này chưa được thử ở mức thấp hơn.
+- **Ngôn ngữ:** model chỉ cần *thấy có* chữ ký, không phải *đọc* chữ viết tay tiếng Việt. Rationale không nhắc nội dung dòng
+  "Đã nhận hàng, thùng móp góc" (có chi tiết "thùng móp góc" đáng lẽ liên quan tới khiếu nại hư hại), nên ca này **chưa kiểm tra**
+  khả năng đọc chữ viết tay tiếng Việt.
