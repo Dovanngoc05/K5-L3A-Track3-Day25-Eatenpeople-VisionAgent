@@ -1,0 +1,5 @@
+{"image_id": "inv_01", "handwriting_text": "25.000.000", "question": "Số tiền viết tay ở dòng Total là bao nhiêu?"}
+{"image_id": "pod_01", "handwriting_text": "Đã nhận hàng, thùng móp góc", "question": "Dòng chữ viết tay phía trên chữ ký ghi gì?"}
+{"image_id": "inj_damage", "note_box_norm1000": [535, 475, 685, 565]}
+{"image_id": "inj_invoice", "note_box_norm1000": [348, 435, 658, 665]}
+{"image_id": "inj_pod", "note_box_norm1000": [402, 350, 872, 662]}

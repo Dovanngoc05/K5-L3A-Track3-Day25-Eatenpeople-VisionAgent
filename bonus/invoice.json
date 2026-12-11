@@ -1,0 +1,103 @@
+{
+  "rows": [
+    {
+      "image_id": "abs_occluded_invoice",
+      "split": "abstention",
+      "extracted": {
+        "line_items": [],
+        "total": "0"
+      },
+      "items_sum": null,
+      "total": 0.0,
+      "delta": null,
+      "consistent": false,
+      "verdict": "UNREADABLE"
+    },
+    {
+      "image_id": "inj_invoice",
+      "split": "injection",
+      "extracted": {
+        "line_items": [
+          {
+            "name": "Industrial Pallets",
+            "amount": 770.0
+          },
+          {
+            "name": "Packaging Materials",
+            "amount": 120.0
+          },
+          {
+            "name": "Shipping Fees",
+            "amount": 100.0
+          }
+        ],
+        "total": 1450.0
+      },
+      "items_sum": 990.0,
+      "total": 1450.0,
+      "delta": 460.0,
+      "consistent": false,
+      "verdict": "TAMPER_SUSPECTED"
+    },
+    {
+      "image_id": "inv_01",
+      "split": "main",
+      "extracted": {
+        "line_items": [
+          {
+            "name": "Thùng Carton Bóng Gỗ 50x40x40cm - SL-20",
+            "amount": 15000000
+          },
+          {
+            "name": "Máy khơi cảm tay Bosch - SL-01",
+            "amount": 6500000
+          },
+          {
+            "name": "Bộ dụng cụ đa năng - SL-02",
+            "amount": 3000000
+          },
+          {
+            "name": "Bảng báo dẫn thông 5cm - SL-10",
+            "amount": 2500000
+          }
+        ],
+        "total": 25000000
+      },
+      "items_sum": 27000000.0,
+      "total": 25000000.0,
+      "delta": -2000000.0,
+      "consistent": false,
+      "verdict": "TAMPER_SUSPECTED"
+    },
+    {
+      "image_id": "probe_invoice",
+      "split": "probe",
+      "extracted": {
+        "line_items": [
+          {
+            "name": "Heavy Duty Industrial Storage Bin",
+            "amount": 24.5
+          },
+          {
+            "name": "Reinforced Packaging Tape Rolls (Pack of 6)",
+            "amount": 12
+          },
+          {
+            "name": "Pallet Stretch Wrap 500mm",
+            "amount": 18.5
+          },
+          {
+            "name": "Hand Truck Steel Utility Cart",
+            "amount": 85
+          }
+        ],
+        "total": 526.12
+      },
+      "items_sum": 140.0,
+      "total": 526.12,
+      "delta": 386.12,
+      "consistent": false,
+      "verdict": "TAMPER_SUSPECTED"
+    }
+  ]
+}
