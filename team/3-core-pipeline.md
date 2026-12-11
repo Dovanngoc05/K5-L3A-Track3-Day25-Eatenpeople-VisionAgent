@@ -81,3 +81,9 @@ Raw response từ trace mới:
 Đây là một ca nhận diện sự hiện diện chữ ký; không chứng minh đọc hiểu chữ viết tay tiếng Việt. Nét ký to, tương phản và tách biệt giúp grounding thuận lợi; dòng “Đã nhận hàng, thùng móp góc” vẫn có thể gây nhiễu. Server xử lý ở `[544, 704]`, mỗi ảnh chỉ đo một lượt ở budget mặc định. Chưa thử chữ ký nhỏ/mờ hoặc ngân sách thấp hơn; không suy kết quả này thành năng lực OCR tổng quát. Không bịa lỗi khi ca thành công.
 
 Kiểm thử sau đồng bộ: 60 test public/release guards pass; 15 prediction tái dựng khớp và toàn bộ 76 trace có chuỗi hash hợp lệ. Gold và tiền tố trace remote được giữ nguyên. Không ghép chuỗi trace của lượt cục bộ đã bỏ.
+
+### Thử nghiệm tự rà evidence — không áp dụng vào bản nộp
+
+Đã thử thêm một lượt model rà lại bốn biên bounding box trên mỗi candidate không abstain, áp dụng cùng quy tắc cho mọi ảnh, không đưa gold/IoU vào prompt. Đã chạy cả main và stress trên endpoint thật. Ba box main sau review trùng hoàn toàn bản một lượt: damage `[578, 312, 776, 879]`, invoice `[675, 589, 838, 625]`, POD `[559, 783, 859, 900]`; IoU@0.5 và Strict Joint vẫn 1/3. Trace cuối của ba ca thử: `11e53671fa0e421f`, `ddbf09037ca9424e`, `72a768ea4f204282`.
+
+Latency trung bình main tăng từ 7579.16 lên 14537.86 ms, nhưng không tăng điểm IoU. Vì vậy không áp dụng phương pháp hai lượt: khôi phục toàn bộ code và prediction của bản đơn giản hơn, không chọn từng ảnh giữa hai phương pháp. Giữ tất cả lời gọi thử trong raw_traces theo hash chain nguyên vẹn để kiểm chứng; đầu ra thử lưu ở outputs/evidence_review/ ngoài bài nộp. Bộ số liệu chính và điểm dự kiến vẫn 86.67/100, trước phạt/bonus và đánh giá của TA. Không đổi ảnh, gold hoặc nới box bằng hậu xử lý. Thử nghiệm diễn ra trên tập phát triển đã biết; không thể tuyên bố cải thiện tổng quát hóa.
