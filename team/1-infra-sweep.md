@@ -47,9 +47,12 @@
 
 | max_pixels | visual_tokens | latency_ms | peak_memory_mb | IoU damage | box survived |
 |---|---|---|---|---|---|
-| | | | | | |
+| 100352 | 91 | 3990.6 | 2875.4 | 0.367 | False |
+| 200704 | 180 | 3506.5 | 2900.0 | 0.0649 | False |
+| 401408 | 364 | 3888.2 | 2949.1 | 0.172 | False |
+| 802816 | 777 | 4335.1 | 3078.5 | 0.1262 | False |
 
-- Nhận xét max_pixels → visual_tokens / latency / memory (tăng tuyến tính? bão hoà?):
-- **Sweet spot** (max_pixels thấp nhất mà box còn sống, IoU ≥ 0.5):
-- Vì sao chọn mức đó làm khuyến nghị; lưu ý main/stress chạy ở mặc định 401408, sweet spot không áp vào predictions:
-- Giới hạn (1 ảnh, 1 lần chạy mỗi mức):
+- Nhận xét max_pixels → visual_tokens / latency / memory (tăng tuyến tính? bão hoà?): `visual_tokens` tăng gần tuyến tính theo `max_pixels` (91 → 180 → 364 → 777). `peak_memory_mb` tăng đều từ 2875.4 MB lên 3078.5 MB. `latency_ms` dao động quanh 3.5s–4.3s (giảm nhẹ ở 200704 rồi tăng ở 802816).
+- **Sweet spot** (max_pixels thấp nhất mà box còn sống, IoU ≥ 0.5): `None` (không có mức nào đạt `IoU >= 0.5`; mức IoU cao nhất là `0.367` tại `100352`).
+- Vì sao chọn mức đó làm khuyến nghị; lưu ý main/stress chạy ở mặc định 401408, sweet spot không áp vào predictions: Vì không có mức nào đạt ngưỡng `IoU >= 0.5`, nếu cần tối ưu chi phí/tài nguyên có thể cân nhắc `100352` (ít visual tokens nhất, IoU cao nhất trong 4 mức). Lưu ý `main` và `stress` vẫn chạy ở mặc định `401408` của server, kết quả sweet spot không áp dụng vào `predictions_main.jsonl` hay `predictions_stress.jsonl`.
+- Giới hạn (1 ảnh, 1 lần chạy mỗi mức): Chỉ thử nghiệm trên 1 ảnh (`sweep_damage.jpg`) và chạy 1 lần mỗi mức nên kết quả IoU và latency có thể bị nhiễu bởi tính ngẫu nhiên của model hoặc tải mạng/GPU tại thời điểm chạy.
